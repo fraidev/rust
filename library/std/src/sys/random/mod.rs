@@ -104,6 +104,7 @@ cfg_select! {
     }
     any(
         all(target_family = "wasm", target_os = "unknown"),
+        target_os = "switch",
         target_os = "xous",
         target_os = "vexos",
     ) => {
@@ -122,6 +123,7 @@ cfg_select! {
     all(target_os = "wasi", not(target_env = "p1")),
     target_os = "xous",
     target_os = "vexos",
+    target_os = "switch",
 )))]
 pub fn hashmap_random_keys() -> (u64, u64) {
     let mut buf = [0; 16];

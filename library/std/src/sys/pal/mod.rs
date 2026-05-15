@@ -60,6 +60,10 @@ cfg_select! {
         mod zkvm;
         pub use self::zkvm::*;
     }
+    target_os = "switch" => {
+        mod switch;
+        pub use self::switch::*;
+    }
     _ => {
         mod unsupported;
         pub use self::unsupported::*;

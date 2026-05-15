@@ -1791,6 +1791,7 @@ supported_targets! {
     ("armv6k-nintendo-3ds", armv6k_nintendo_3ds),
 
     ("aarch64-nintendo-switch-freestanding", aarch64_nintendo_switch_freestanding),
+    ("aarch64-nintendo-switch", aarch64_nintendo_switch),
 
     ("armv7-sony-vita-newlibeabihf", armv7_sony_vita_newlibeabihf),
 
@@ -2015,6 +2016,7 @@ crate::target_spec_enum! {
         Rtems = "rtems",
         Solaris = "solaris",
         SolidAsp3 = "solid_asp3",
+        Switch = "switch",
         TeeOs = "teeos",
         Trusty = "trusty",
         TvOs = "tvos",
