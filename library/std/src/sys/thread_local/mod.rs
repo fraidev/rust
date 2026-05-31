@@ -30,7 +30,6 @@ cfg_select! {
         target_os = "zkvm",
         target_os = "trusty",
         target_os = "vexos",
-        target_os = "switch",
     ) => {
         mod no_threads;
         pub use no_threads::{EagerStorage, LazyStorage, thread_local_inner};
@@ -40,6 +39,11 @@ cfg_select! {
         mod native;
         pub use native::{EagerStorage, LazyStorage, thread_local_inner};
         pub(crate) use native::{LocalPointer, local_pointer};
+    }
+    target_os = "switch" => {
+        mod switch;
+        pub use switch::{Storage, thread_local_inner, value_align};
+        pub(crate) use switch::{LocalPointer, local_pointer};
     }
     _ => {
         mod os;

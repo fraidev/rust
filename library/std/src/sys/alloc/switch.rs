@@ -3,11 +3,17 @@
 //! Switch's real heap is set up by hbloader at launch and can be grown via
 //! svcSetHeapSize (SVC 0x01). A static buffer is sufficient for first-cut
 //! programs; replace with svc-backed sbrk once vendor/nx is wired into rrt0.
+//!
+//! Threading note: a tiny spinlock guards `DLMALLOC` so that the per-thread
+//! TLS lazy-init path (which allocates a boxed `Value<T>` per `thread_local!`)
+//! does not race when two worker threads call `with(...)` for the first time
+//! concurrently. dlmalloc is not internally synchronised.
 
 // FIXME(static_mut_refs): allow until the dlmalloc state moves into a cell.
 #![allow(static_mut_refs)]
 
 use crate::alloc::{GlobalAlloc, Layout, System};
+use crate::hint;
 use crate::ptr;
 use crate::sync::atomic::{AtomicBool, Ordering};
 
@@ -59,26 +65,53 @@ unsafe impl dlmalloc::Allocator for Switch {
     }
 }
 
+static DLMALLOC_LOCK: AtomicBool = AtomicBool::new(false);
+
+struct DlmallocGuard;
+
+impl DlmallocGuard {
+    #[inline]
+    fn acquire() -> Self {
+        while DLMALLOC_LOCK
+            .compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed)
+            .is_err()
+        {
+            hint::spin_loop();
+        }
+        DlmallocGuard
+    }
+}
+
+impl Drop for DlmallocGuard {
+    #[inline]
+    fn drop(&mut self) {
+        DLMALLOC_LOCK.store(false, Ordering::Release);
+    }
+}
+
 #[stable(feature = "alloc_system_type", since = "1.28.0")]
 unsafe impl GlobalAlloc for System {
     #[inline]
     unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        // Single-threaded today; no lock. Revisit when threading lands.
+        let _g = DlmallocGuard::acquire();
         unsafe { DLMALLOC.malloc(layout.size(), layout.align()) }
     }
 
     #[inline]
     unsafe fn alloc_zeroed(&self, layout: Layout) -> *mut u8 {
+        let _g = DlmallocGuard::acquire();
         unsafe { DLMALLOC.calloc(layout.size(), layout.align()) }
     }
 
     #[inline]
     unsafe fn dealloc(&self, ptr: *mut u8, layout: Layout) {
+        let _g = DlmallocGuard::acquire();
         unsafe { DLMALLOC.free(ptr, layout.size(), layout.align()) }
     }
 
     #[inline]
     unsafe fn realloc(&self, ptr: *mut u8, layout: Layout, new_size: usize) -> *mut u8 {
+        let _g = DlmallocGuard::acquire();
         unsafe { DLMALLOC.realloc(ptr, layout.size(), layout.align(), new_size) }
     }
 }

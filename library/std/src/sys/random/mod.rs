@@ -102,9 +102,12 @@ cfg_select! {
         mod zkvm;
         pub use zkvm::fill_bytes;
     }
+    target_os = "switch" => {
+        mod switch;
+        pub use switch::{fill_bytes, hashmap_random_keys};
+    }
     any(
         all(target_family = "wasm", target_os = "unknown"),
-        target_os = "switch",
         target_os = "xous",
         target_os = "vexos",
     ) => {

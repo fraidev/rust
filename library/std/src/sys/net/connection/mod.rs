@@ -29,6 +29,10 @@ cfg_select! {
         mod uefi;
         pub use uefi::*;
     }
+    target_os = "switch" => {
+        mod switch;
+        pub use switch::*;
+    }
     _ => {
         mod unsupported;
         pub use unsupported::*;

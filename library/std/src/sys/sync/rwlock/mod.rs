@@ -28,6 +28,10 @@ cfg_select! {
         mod solid;
         pub use solid::RwLock;
     }
+    target_os = "switch" => {
+        mod switch;
+        pub use switch::RwLock;
+    }
     _ => {
         mod no_threads;
         pub use no_threads::RwLock;

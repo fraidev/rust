@@ -42,6 +42,10 @@ cfg_select! {
         mod pthread;
         pub use pthread::Parker;
     }
+    target_os = "switch" => {
+        mod switch;
+        pub use switch::Parker;
+    }
     _ => {
         mod unsupported;
         pub use unsupported::Parker;

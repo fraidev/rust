@@ -854,3 +854,20 @@ impl fmt::Debug for UdpSocket {
         self.0.fmt(f)
     }
 }
+
+#[cfg(target_os = "switch")]
+#[doc(hidden)]
+impl UdpSocket {
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub fn as_raw_fd(&self) -> i32 {
+        self.0.as_raw_fd()
+    }
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub unsafe fn from_raw_fd(fd: i32) -> Self {
+        Self(unsafe { crate::sys::net::UdpSocket::from_raw_fd_switch(fd) })
+    }
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub fn into_raw_fd(self) -> i32 {
+        self.0.into_raw_fd()
+    }
+}

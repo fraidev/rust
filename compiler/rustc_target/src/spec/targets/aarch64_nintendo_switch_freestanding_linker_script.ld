@@ -21,6 +21,11 @@ SECTIONS
 
     . = 0x80;
 
+    /* MOD0 lives at 0x80 (matches libnx layout). NRO loaders + linkle
+       require the module_offset to be >= 0x80. Keeping it in .text means
+       Ryujinx's HLE process boot finds it within the code segment. */
+    KEEP(*(.text.module_header))
+
     *(.text .text.*)
     *(.plt .plt.*)
   }

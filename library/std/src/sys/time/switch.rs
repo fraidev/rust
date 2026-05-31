@@ -3,11 +3,25 @@
 //! `Instant` reads `cntpct_el0` — the ARM generic counter, accessible from
 //! EL0 on Switch. Frequency is fixed at 19.2 MHz on every retail unit.
 //!
-//! `SystemTime` is not implemented yet; it requires the `time:s` /
-//! `psc:m` services from vendor/nx, which need an IPC session established
-//! after `_start` runs (TODO).
+//! `SystemTime` defers to a user-crate bridge symbol `__switch_system_time_now`
+//! that opens `time:u` and calls `ISystemClock::GetCurrentTime`. Same pattern
+//! as the random PAL: std stays IPC-marshalling-free, nx owns the protocol.
 
 use crate::time::Duration;
+
+#[repr(C)]
+pub struct SwitchSystemTime {
+    pub seconds: i64,
+    pub nanos: u32,
+}
+
+unsafe extern "Rust" {
+    /// User-crate bridge: returns POSIX seconds since the UNIX epoch and an
+    /// optional sub-second nanos component. Implemented by the executable on
+    /// top of `time:u`. Must not panic and must not allocate beyond what the
+    /// global allocator can already satisfy at call time.
+    fn __switch_system_time_now() -> SwitchSystemTime;
+}
 
 const TICKS_PER_SECOND: u64 = 19_200_000;
 
@@ -55,10 +69,6 @@ impl Instant {
     }
 }
 
-// SystemTime: not implemented. Re-use the unsupported scaffolding semantics —
-// the type compiles, but `now()` panics. Matches what other tier-3 targets
-// do until their RTC service is wired up.
-
 #[derive(Copy, Clone, PartialEq, Eq, PartialOrd, Ord, Debug, Hash)]
 pub struct SystemTime(Duration);
 
@@ -69,7 +79,15 @@ impl SystemTime {
     pub const MIN: SystemTime = SystemTime(Duration::ZERO);
 
     pub fn now() -> SystemTime {
-        panic!("SystemTime not yet implemented on Switch (needs time:s service)")
+        // SAFETY: `__switch_system_time_now` is provided by the user crate
+        // (typically a thin wrapper over `nx::time` → `time:u`) at link
+        // time and must obey the `fn() -> SwitchSystemTime` ABI declared
+        // above.
+        let raw = unsafe { __switch_system_time_now() };
+        // The kernel's RTC can legitimately be unset (returns 0) on factory
+        // images; clamp negatives to UNIX_EPOCH rather than panicking.
+        let secs = raw.seconds.max(0) as u64;
+        SystemTime(Duration::new(secs, raw.nanos.min(999_999_999)))
     }
 
     pub fn sub_time(&self, other: &SystemTime) -> Result<Duration, Duration> {

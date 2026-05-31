@@ -1132,3 +1132,45 @@ impl fmt::Debug for TcpListener {
         self.0.fmt(f)
     }
 }
+
+#[cfg(target_os = "switch")]
+#[doc(hidden)]
+impl TcpStream {
+    /// Returns the raw bsd:u file descriptor. Switch-only inherent
+    /// accessor; analogous to `os::fd::AsRawFd::as_raw_fd` on unix.
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub fn as_raw_fd(&self) -> i32 {
+        self.0.as_raw_fd()
+    }
+
+    /// Wrap a bsd:u stream fd as a `TcpStream`. Caller transfers fd
+    /// ownership; the returned stream closes it on Drop.
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub unsafe fn from_raw_fd(fd: i32) -> Self {
+        Self(unsafe { crate::sys::net::TcpStream::from_raw_fd_switch(fd) })
+    }
+
+    /// Consume the stream and return the underlying fd. The caller
+    /// assumes the close obligation.
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub fn into_raw_fd(self) -> i32 {
+        self.0.into_raw_fd()
+    }
+}
+
+#[cfg(target_os = "switch")]
+#[doc(hidden)]
+impl TcpListener {
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub fn as_raw_fd(&self) -> i32 {
+        self.0.as_raw_fd()
+    }
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub unsafe fn from_raw_fd(fd: i32) -> Self {
+        Self(unsafe { crate::sys::net::TcpListener::from_raw_fd_switch(fd) })
+    }
+    #[stable(feature = "switch_net_inherent", since = "1.0.0")]
+    pub fn into_raw_fd(self) -> i32 {
+        self.0.into_raw_fd()
+    }
+}
